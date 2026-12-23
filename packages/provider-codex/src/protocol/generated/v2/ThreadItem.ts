@@ -10,6 +10,7 @@ import type { SleepItem } from '../SleepItem.js';
 import type { WebSearchItem } from '../WebSearchItem.js';
 import type { JsonValue } from '../serde_json/JsonValue.js';
 import type { AgentMessageDelivery } from './AgentMessageDelivery.js';
+import type { AgentMessageModeration } from './AgentMessageModeration.js';
 import type { AsyncUserInputQuestion } from './AsyncUserInputQuestion.js';
 import type { CollabAgentState } from './CollabAgentState.js';
 import type { CollabAgentTool } from './CollabAgentTool.js';
@@ -20,6 +21,7 @@ import type { CommandExecutionStatus } from './CommandExecutionStatus.js';
 import type { DynamicToolCallOutputContentItem } from './DynamicToolCallOutputContentItem.js';
 import type { DynamicToolCallStatus } from './DynamicToolCallStatus.js';
 import type { FileUpdateChange } from './FileUpdateChange.js';
+import type { FunctionCallOutputKind } from './FunctionCallOutputKind.js';
 import type { HookPromptFragment } from './HookPromptFragment.js';
 import type { McpAppUi } from './McpAppUi.js';
 import type { McpToolCallAppContext } from './McpToolCallAppContext.js';
@@ -27,6 +29,7 @@ import type { McpToolCallError } from './McpToolCallError.js';
 import type { McpToolCallResult } from './McpToolCallResult.js';
 import type { McpToolCallStatus } from './McpToolCallStatus.js';
 import type { MemoryCitation } from './MemoryCitation.js';
+import type { MessageFileEnvironment } from './MessageFileEnvironment.js';
 import type { PatchApplyStatus } from './PatchApplyStatus.js';
 import type { SubAgentActivityKind } from './SubAgentActivityKind.js';
 import type { UserInput } from './UserInput.js';
@@ -48,18 +51,31 @@ export type ThreadItem = {
   | { type: 'hookPrompt'; id: string; fragments: Array<HookPromptFragment> }
   | {
       type: 'agentMessage';
+      moderation: AgentMessageModeration | null;
       id: string;
       text: string;
       phase: MessagePhase | null;
       memoryCitation: MemoryCitation | null;
       delivery: AgentMessageDelivery | null;
       questions: Array<AsyncUserInputQuestion> | null;
+      /**
+       * File location captured with this message. Older history may lack this information.
+       */
+      fileEnvironment: MessageFileEnvironment | null;
     }
   | {
       type: 'functionCallOutput';
       id: string;
       name: string;
       namespace: string | null;
+      /**
+       * Sender-provided classification. Absent or null for unclassified outputs.
+       */
+      kind?: FunctionCallOutputKind | null;
+      /**
+       * A delivery to an active turn can be a prompt, but cannot open its summary.
+       */
+      isSteer?: boolean;
       output: FunctionCallOutputBody;
     }
   | { type: 'plan'; id: string; text: string }
@@ -113,6 +129,10 @@ export type ThreadItem = {
       type: 'mcpToolCall';
       id: string;
       server: string;
+      /**
+       * Registration scope, not necessarily the server's execution environment.
+       */
+      environmentId: string | null;
       tool: string;
       status: McpToolCallStatus;
       arguments: JsonValue;
